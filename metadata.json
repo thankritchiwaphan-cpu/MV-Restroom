@@ -1,0 +1,10 @@
+{
+  "name": "Remix: ระบบประเมินห้องน้ำโรงเรียนมหาวชิราวุธ",
+  "description": "ระบบประเมินความพึงพอใจและแจ้งปัญหาห้องน้ำโรงเรียนมหาวชิราวุธ จัดทำโดย นายธนกฤต ชีวพันธ์ คณะกรรมการนักเรียน",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

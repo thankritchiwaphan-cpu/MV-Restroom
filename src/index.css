@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Prompt:wght@100;200;300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@theme {
+  --font-sans: "Prompt", "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-navy-950: #06101F;
+  --color-navy-900: #0B1E3B;
+  --color-navy-800: #0e2038;
+  --color-navy-700: #1a3354;
+  --color-navy-600: #294770;
+  --color-gold-50: #fffcf0;
+  --color-gold-100: #fdf5d1;
+  --color-gold-200: #f9e8a3;
+  --color-gold-300: #f4d670;
+  --color-gold-400: #E5C079;
+  --color-gold-500: #C5A059; /* Immersive UI signature gold */
+  --color-gold-600: #af8f47;
+  --color-gold-700: #8c6e31;
+  --color-gold-800: #69501f;
+  --color-gold-900: #463311;
+}
+
+@layer utilities {
+  .luxury-glass {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+  }
+  .luxury-glass-light {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(197, 160, 89, 0.2);
+    box-shadow: 0 8px 32px 0 rgba(11, 30, 59, 0.05);
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #06101F;
+  color: #f1f5f9;
+}
+
+/* Customize scrollbars to matched gold/navy theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #030a14;
+}
+::-webkit-scrollbar-thumb {
+  background: #caab62;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #af8f47;
+}
