@@ -254,11 +254,44 @@ function loadDB() {
   }
 }
 
+let isSaving = false;
+const saveQueue: (() => void)[] = [];
+
 function saveDB() {
-  try {
-    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf-8");
-  } catch (err) {
-    console.error("Error saving database.json", err);
+  const performWrite = () => {
+    isSaving = true;
+    const dataStr = JSON.stringify(db, null, 2);
+    const tempFile = DB_FILE + ".tmp";
+    
+    fs.writeFile(tempFile, dataStr, "utf-8", (err) => {
+      if (err) {
+        console.error("Error writing temp DB file:", err);
+        isSaving = false;
+        processNextInQueue();
+        return;
+      }
+      
+      fs.rename(tempFile, DB_FILE, (renameErr) => {
+        if (renameErr) {
+          console.error("Error renaming temp DB file:", renameErr);
+        }
+        isSaving = false;
+        processNextInQueue();
+      });
+    });
+  };
+
+  const processNextInQueue = () => {
+    if (saveQueue.length > 0) {
+      const next = saveQueue.shift();
+      if (next) next();
+    }
+  };
+
+  if (isSaving) {
+    saveQueue.push(performWrite);
+  } else {
+    performWrite();
   }
 }
 
@@ -314,6 +347,53 @@ const app = express();
 // Boost JSON payload size to handle base64 image uploads in the evaluations & tickets!
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ limit: '20mb', extended: true }));
+
+// Serve uploaded images statically
+const UPLOADS_DIR = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+app.use("/uploads", express.static(UPLOADS_DIR));
+
+// Helper to save base64 image data to a file inside the uploads directory and return the static URL path
+function saveBase64Image(base64Data: string): string {
+  if (!base64Data || !base64Data.startsWith("data:image/")) {
+    return base64Data; // Return as-is if already a path, web URL, or empty
+  }
+  
+  try {
+    const matches = base64Data.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+    if (!matches || matches.length < 3) {
+      return base64Data;
+    }
+    
+    let ext = matches[1];
+    if (ext === "jpeg") ext = "jpg";
+    if (ext.includes("+") || ext.length > 5) ext = "jpg"; // Safe fallback
+    
+    const rawData = matches[2];
+    const buffer = Buffer.from(rawData, "base64");
+    
+    // Create random, collision-safe filename
+    const filename = `img_${Date.now()}_${Math.floor(Math.random() * 100000)}.${ext}`;
+    const filePath = path.join(UPLOADS_DIR, filename);
+    
+    fs.writeFileSync(filePath, buffer);
+    console.log(`Saved base64 image successfully to disk: /uploads/${filename}`);
+    return `/uploads/${filename}`;
+  } catch (err) {
+    console.error("Failed to save base64 photo to file system, using fallback", err);
+    return base64Data; // Fallback to original base64 to avoid losing user data
+  }
+}
+
+// Master-level process safety - ensure our server NEVER crashes from unhandled errors or rejections!
+process.on('uncaughtException', (err) => {
+  console.error('CRITICAL UNCAUGHT EXCEPTION PREVENTED BY ROBUSTNESS LAYER:', err);
+});
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('CRITICAL UNHANDLED REJECTION PREVENTED BY ROBUSTNESS LAYER at:', promise, 'reason:', reason);
+});
 
 // Helper: current date & time formatted in Asia/Bangkok
 function getThaiDateTime() {
@@ -552,6 +632,9 @@ app.post("/api/evaluations", async (req, res) => {
 
     const { dateStr, timeStr, timestamp } = getThaiDateTime();
 
+    // Convert base64 image data to a local static file to prevent database.json bloat & memory overflow crashes
+    const savedPhotoUrl = photoUrl ? saveBase64Image(photoUrl) : "";
+
     // 1. Save Evaluation Entry
     const newEvaluation: Evaluation = {
       id: "eval_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
@@ -566,7 +649,7 @@ app.post("/api/evaluations", async (req, res) => {
       ratings: ratings || {},
       issues: issues || [],
       comment: comment || "",
-      photoUrl: photoUrl || "",
+      photoUrl: savedPhotoUrl,
       urgentLocation: urgentLocation || ""
     };
 
@@ -588,7 +671,7 @@ app.post("/api/evaluations", async (req, res) => {
         toiletType,
         specificLocation: urgentLocation || "",
         problems: issues,
-        photoUrl: photoUrl || "",
+        photoUrl: savedPhotoUrl,
         status: "pending",
         date: dateStr,
         time: timeStr,
